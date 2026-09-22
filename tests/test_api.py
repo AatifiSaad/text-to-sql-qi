@@ -68,6 +68,11 @@ class TextToSQLTests(unittest.TestCase):
             "How many mice were purchased in total?",
             [[3]],
         )
+    def test_customer_with_no_mouse_purchases(self):
+        self.check_answer(
+            "How many Mouse units did Ben purchase?",
+            [[0]],
+        )
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
