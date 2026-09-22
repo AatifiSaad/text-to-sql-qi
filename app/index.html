@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text-to-SQL AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f3f6fa;
+      color: #182336;
+      font-family: Arial, sans-serif;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 850px;
+      margin: 50px auto;
+      padding: 24px;
+    }
+    h1 { margin-bottom: 0; }
+    .card {
+      background: white;
+      padding: 24px;
+      border: 1px solid #dbe2ec;
+      border-radius: 14px;
+      margin-top: 24px;
+    }
+    label { display: block; font-weight: bold; }
+    textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #8493a8;
+      border-radius: 8px;
+      font: inherit;
+      resize: vertical;
+    }
+    button {
+      background: #2459c4;
+      color: white;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 8px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    pre {
+      padding: 16px;
+      background: #eef2f8;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #dbe2ec;
+    }
+    th { background: #eef2f8; }
+    #status { min-height: 26px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Text-to-SQL AI</h1>
+    <p>Ask questions about your store’s customers, products, and purchases.</p>
+
+    <form id="question-form" class="card">
+      <label for="question">Your question</label>
+      <textarea id="question" rows="3" required
+        placeholder="How much has each customer spent in dollars?"></textarea>
+      <button id="ask-button" type="submit">Ask question</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section id="answer" class="card" hidden>
+      <h2>Results</h2>
+      <p id="row-count"></p>
+      <div class="table-wrap">
+        <table id="results"></table>
+      </div>
+      <details>
+        <summary>View generated SQL</summary>
+        <pre id="sql"></pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("question-form");
+    const input = document.getElementById("question");
+    const button = document.getElementById("ask-button");
+    const status = document.getElementById("status");
+    const answer = document.getElementById("answer");
+    const table = document.getElementById("results");
+    const sql = document.getElementById("sql");
+    const rowCount = document.getElementById("row-count");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const question = input.value.trim();
+      answer.hidden = true;
+
+      if (!question) {
+        status.textContent = "Please enter a question.";
+        return;
+      }
+
+      button.disabled = true;
+      status.textContent = "Working on your question. This may take a moment…";
+      table.replaceChildren();
+
+      try {
+        const response = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+
+        if (!response.headers.get("content-type")?.includes("application/json")) {
+          throw new Error("The server returned an unexpected response.");
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            typeof data.detail === "string"
+              ? data.detail
+              : "The question could not be processed. Please try again."
+          );
+        }
+
+        sql.textContent = data.generated_sql;
+        const rows = data.results;
+        rowCount.textContent = rows.length
+          ? `${rows.length} result row(s) shown, up to a maximum of 100.`
+          : "No matching results.";
+
+        if (rows.length) {
+          const columns = Object.keys(rows[0]);
+          const header = table.createTHead().insertRow();
+
+          for (const column of columns) {
+            const cell = document.createElement("th");
+            cell.scope = "col";
+            cell.textContent = column;
+            header.appendChild(cell);
+          }
+
+          const body = table.createTBody();
+          for (const row of rows) {
+            const tableRow = body.insertRow();
+            for (const column of columns) {
+              tableRow.insertCell().textContent = row[column] ?? "NULL";
+            }
+          }
+        }
+
+        answer.hidden = false;
+        status.textContent = "Done.";
+      } catch (error) {
+        status.textContent = error instanceof TypeError
+          ? "Cannot reach the app. Check that your Python server is running."
+          : error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

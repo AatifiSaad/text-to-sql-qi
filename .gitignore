@@ -1,0 +1,20 @@
+# Python virtual environment
+.venv/
+
+# Generated Python files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Generated SQLite database and supporting files
+database/*.db
+database/*.db-*
+
+# Editor settings
+.vscode/
+.idea/
