@@ -58,7 +58,8 @@ def ask_question(request: QuestionRequest):
             "Each orders row represents one product purchase. "
             "Prices are stored in cents. To calculate a purchase total "
             "in dollars, use products.price_cents * orders.quantity / 100.0. "
-            "Return only SQL, without explanations or Markdown."
+            "For name comparisons, use COLLATE NOCASE to ignore letter case. "
+            "When totaling quantities, use COALESCE(SUM(...), 0) so no matches returns zero. "
         ),
         "prompt": request.question,
         "stream": False,

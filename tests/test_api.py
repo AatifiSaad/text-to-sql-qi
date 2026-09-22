@@ -63,7 +63,11 @@ class TextToSQLTests(unittest.TestCase):
             "Return only customer name and total spent.",
             [["Aisha", 100], ["Ben", 200], ["Carlos", 25]],
         )
-
+    def test_total_mice(self):
+        self.check_answer(
+            "How many mice were purchased in total?",
+            [[3]],
+        )
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
